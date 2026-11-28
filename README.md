@@ -26,7 +26,7 @@ Prototipo funcional de un **Agente de Cumplimiento AML/CFT (Prevención de Lavad
 2. **Configurar tu Gemini API Key** (opcional si prefieres pegarla en la interfaz web):
    Copia `.env.example` a `.env` y coloca tu clave obtenida en [Google AI Studio](https://aistudio.google.com/apikey):
    ```env
-   GEMINI_API_KEY=AIza...
+   GEMINI_API_KEY=API_KEY
    GEMINI_MODEL=gemini-2.5-flash
    PINECONE_API_KEY=API_KEY
    PINECONE_INDEX_NAME=aml-normativa   

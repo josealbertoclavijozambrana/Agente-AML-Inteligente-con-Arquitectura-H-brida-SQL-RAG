@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 aml_data.db
 vector_store.db
+
+# Archivos locales y secretos
+.env
+.venv/

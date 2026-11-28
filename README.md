@@ -28,6 +28,11 @@ Prototipo funcional de un **Agente de Cumplimiento AML/CFT (Prevención de Lavad
    ```env
    GEMINI_API_KEY=AIza...
    GEMINI_MODEL=gemini-2.5-flash
+   PINECONE_API_KEY=API_KEY
+   PINECONE_INDEX_NAME=aml-normativa   
+   PINECONE_NAMESPACE=normativa-aml
+   PINECONE_CLOUD=aws
+   PINECONE_REGION=us-east-1
    ```
 
 3. **Cargar la base de datos SQLite** (ya generada como `aml_data.db`):

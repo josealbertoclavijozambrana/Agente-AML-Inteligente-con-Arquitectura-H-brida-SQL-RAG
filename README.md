@@ -15,6 +15,9 @@ Prototipo funcional de un **Agente de Cumplimiento AML/CFT (Prevención de Lavad
   - `generar_borrador_ros`: Recopila evidencia estructurada para redactar un borrador de ROS (UIF).
 - `aml_agent.py`: Orquestador del agente con `google-genai`, historial multi-turno y trazabilidad de herramientas ejecutadas.
 - `app.py` + `static/index.html`: Servidor FastAPI y consola web interactiva.
+##### MUY IMPORTANTE  DESCARGA LA BASE DATOS####
+## TIENE 200MB
+```https://drive.google.com/file/d/1ziQOv2b2a57kqTAf1djJqmESPLnLyN6y/view?usp=drive_link    ```
 
 ## Cómo ejecutarlo
 

@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agente AML — Consola Segura con Gemini</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #263248;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --danger: #f43f5e;
+      --warn: #f59e0b;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center;
+      font-weight: 800; color: #fff; font-size: 15px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand span { font-size: 12px; color: var(--muted); display: block; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .controls select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      outline: none;
+    }
+    .controls select:focus { border-color: var(--accent); }
+    .btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-2), #4f46e5);
+      border: none; color: #fff; font-weight: 600;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-pdf {
+      background: #0f2942;
+      border: 1px solid #1d4ed8;
+      color: #93c5fd;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-pdf:hover { background: #1e3a8a; color: #fff; }
+
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+    }
+    .kpi .val { font-size: 18px; font-weight: 700; color: #fff; }
+    .kpi .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .kpi.warn .val { color: var(--warn); }
+    .kpi.danger .val { color: var(--danger); }
+
+    .quick-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chip {
+      text-align: left;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .chip:hover {
+      border-color: var(--accent);
+      background: #24334d;
+    }
+
+    .client-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .client-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .client-item:hover { border-color: var(--accent); }
+    .client-item .name { font-size: 12.5px; font-weight: 600; color: #fff; }
+    .client-item .meta { font-size: 11px; color: var(--muted); margin-top: 2px; display: flex; justify-content: space-between; }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .msg {
+      max-width: 860px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #1d4ed8;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.agent {
+      align-self: flex-start;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+      width: 100%;
+    }
+    .msg.agent h1, .msg.agent h2, .msg.agent h3 {
+      margin: 10px 0 6px;
+      color: #f8fafc;
+    }
+    .msg.agent h2 { font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+    .msg.agent h3 { font-size: 14.5px; color: var(--accent); }
+    .msg.agent p { margin-bottom: 8px; }
+    .msg.agent ul, .msg.agent ol { margin: 6px 0 10px 20px; }
+    .msg.agent li { margin-bottom: 4px; }
+    .msg.agent table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 12.5px;
+    }
+    .msg.agent th, .msg.agent td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .msg.agent th { background: var(--panel-2); color: var(--accent); }
+    .msg.agent code {
+      background: var(--panel-2);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12.5px;
+    }
+
+    .tools-trace {
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .tool-badge {
+      display: inline-block;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--accent);
+      padding: 2px 7px;
+      border-radius: 5px;
+      margin: 2px 4px 2px 0;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+    }
+
+    .composer {
+      padding: 14px 24px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+    }
+    .composer textarea {
+      flex: 1;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: none;
+      height: 46px;
+      outline: none;
+    }
+    .composer textarea:focus { border-color: var(--accent); }
+
+    .status-pill {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #064e3b;
+      color: #6ee7b7;
+      border: 1px solid #047857;
+    }
+    .status-pill.warn {
+      background: #451a03;
+      color: #fcd34d;
+      border-color: #b45309;
+    }
+    .typing {
+      color: var(--muted);
+      font-style: italic;
+      font-size: 13px;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">AML</div>
+      <div>
+        <h1>Agente AML — Consola Segura Gemini</h1>
+        <span>Solo Lectura · API Key protegida en .env · Exportación PDF</span>
+      </div>
+    </div>
+    <div class="controls">
+      <span id="statusPill" class="status-pill">Verificando...</span>
+      <select id="modelSelect" title="Modelo Gemini">
+        <option value="gemini-3.8-flash">gemini-3.8-flash (Recomendado)</option>
+        <option value="gemini-3.7-flash">gemini-3.7-flash (Alternativo)</option>
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Alta disponibilidad)</option>
+        <option value="gemini-pro-latest">gemini-pro-latest (Profundo)</option>
+      </select>
+      <button class="btn" id="exportAllPdfBtn" title="Exportar último informe a PDF">📄 Exportar PDF</button>
+      <button class="btn" id="resetBtn">Nueva sesión</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div>
+        <div class="section-title">Resumen Base de Datos AML</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="val" id="kpiTx">—</div><div class="lbl">Transacciones</div></div>
+          <div class="kpi"><div class="val" id="kpiClients">—</div><div class="lbl">Clientes activos</div></div>
+          <div class="kpi warn"><div class="val" id="kpiPitufeo">—</div><div class="lbl">Días posible pitufeo</div></div>
+          <div class="kpi danger"><div class="val" id="kpiDup">—</div><div class="lbl">Múltiples códigos</div></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Consultas Rápidas al Agente</div>
+        <div class="quick-actions">
+          <button class="chip" data-prompt="Dame un resumen ejecutivo del estado AML de la base de datos y las principales alertas detectadas.">📊 Resumen ejecutivo AML</button>
+          <button class="chip" data-prompt="Detecta los casos más fuertes de posible pitufeo o estructuración y explícalos en tabla.">🧩 Detectar pitufeo / estructuración</button>
+          <button class="chip" data-prompt="¿Qué clientes operan con múltiples CustomerId (identidad fragmentada)? Analiza el caso de mayor volumen.">🪪 Clientes con múltiples códigos</button>
+          <button class="chip" data-prompt="Muéstrame las mayores desviaciones de perfil transaccional según la regla 900000.">📈 Desviaciones de perfil transaccional</button>
+          <button class="chip" data-prompt="Lista las reglas AML configuradas en uiale y revisa las observaciones más relevantes en uiccc.">📋 Ver reglas UIALE y controles UICCC</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Top Clientes por Volumen (clic para investigar)</div>
+        <div class="client-list" id="topClientsList">
+          <div style="color:var(--muted);font-size:12px;">Cargando...</div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div id="chat">
+        <div class="msg agent">
+          <h3>🛡️ Bienvenido al Agente AML Seguro</h3>
+          <p>Conectado en <strong>modo estrictamente solo lectura</strong> a la base de datos cargada desde <code>dbamlscripote2.sql</code>. La API Key se gestiona únicamente desde el servidor (<code>.env</code>).</p>
+          <p>Puedes investigar clientes, detectar tipologías AML y descargar cualquier análisis o borrador de ROS en formato <strong>PDF</strong> con un clic.</p>
+        </div>
+      </div>
+
+      <div class="composer">
+        <textarea id="promptInput" placeholder="Ej: Analiza el riesgo AML del cliente 122401 y genera un borrador de ROS..."></textarea>
+        <button class="btn btn-primary" id="sendBtn">Enviar</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const sessionId = "aml_" + Math.random().toString(36).slice(2, 10);
+    const chatEl = document.getElementById("chat");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const modelSelect = document.getElementById("modelSelect");
+    const statusPill = document.getElementById("statusPill");
+
+    // Limpiar cualquier clave antigua que hubiese quedado en localStorage
+    localStorage.removeItem("aml_gemini_api_key");
+
+    let lastReport = null;
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString("es-BO");
+    }
+
+    async function downloadPDF(title, markdownContent, toolsUsed = []) {
+      try {
+        const res = await fetch("/api/export-pdf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: title || "INFORME DE CUMPLIMIENTO AML / CFT",
+            content: markdownContent,
+            tools_used: toolsUsed,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          alert("Error al generar PDF: " + (err.detail || "Desconocido"));
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `informe_aml_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        alert("Error de red al descargar PDF: " + e.message);
+      }
+    }
+
+    async function loadHealthAndDashboard() {
+      try {
+        const h = await fetch("/api/health").then(r => r.json());
+        if (h.api_key_configured) {
+          statusPill.textContent = "🔒 Seguro (.env) · Solo Lectura";
+          statusPill.className = "status-pill";
+        } else {
+          statusPill.textContent = "⚠️ Falta GEMINI_API_KEY en .env";
+          statusPill.className = "status-pill warn";
+        }
+        if (h.default_model) {
+          if (![...modelSelect.options].some(o => o.value === h.default_model)) {
+            const opt = document.createElement("option");
+            opt.value = h.default_model;
+            opt.textContent = `${h.default_model} (Por defecto)`;
+            modelSelect.prepend(opt);
+          }
+          modelSelect.value = h.default_model;
+        }
+
+        const d = await fetch("/api/dashboard").then(r => r.json());
+        const st = d.resumen.estadisticas_transacciones;
+        document.getElementById("kpiTx").textContent = fmtNum(st.total_tx);
+        document.getElementById("kpiClients").textContent = fmtNum(st.clientes_activos);
+        document.getElementById("kpiPitufeo").textContent = fmtNum(d.resumen.dias_posible_pitufeo_detectados);
+        document.getElementById("kpiDup").textContent = fmtNum(d.resumen.clientes_con_multiples_codigos);
+
+        const list = document.getElementById("topClientsList");
+        list.innerHTML = "";
+        d.resumen.top_10_clientes_por_volumen.slice(0, 7).forEach(c => {
+          const el = document.createElement("div");
+          el.className = "client-item";
+          el.innerHTML = `
+            <div class="name">${c.CustomerName || "Sin nombre"}</div>
+            <div class="meta">
+              <span>ID: ${c.CustomerId} · ${c.num_tx} tx</span>
+              <strong>${fmtNum(c.volumen_total)}</strong>
+            </div>
+          `;
+          el.onclick = () => {
+            sendMessage(`Realiza un análisis AML completo del cliente ${c.CustomerId} (${c.CustomerName}), evalúa su score de riesgo, señales de alerta y dime si corresponde generar un ROS.`);
+          };
+          list.appendChild(el);
+        });
+      } catch (e) {
+        statusPill.textContent = "Error conectando al backend";
+        statusPill.className = "status-pill warn";
+      }
+    }
+
+    function appendMessage(role, content, toolCalls = [], allowPdf = false) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      if (role === "agent") {
+        let traceHtml = "";
+        const toolNames = [];
+        if (toolCalls && toolCalls.length > 0) {
+          const badges = toolCalls.map(t => {
+            toolNames.push(t.tool);
+            const argsStr = Object.keys(t.args || {}).length ? `(${JSON.stringify(t.args)})` : "()";
+            return `<span class="tool-badge">⚙ ${t.tool}${argsStr}</span>`;
+          }).join("");
+          traceHtml = `<div class="tools-trace"><strong>Herramientas AML consultadas (Solo Lectura):</strong><br/>${badges}</div>`;
+        }
+        const rendered = window.marked ? marked.parse(content) : content.replace(/\n/g, "<br/>");
+        div.innerHTML = traceHtml + rendered;
+
+        if (allowPdf) {
+          const pdfBtn = document.createElement("button");
+          pdfBtn.className = "btn-pdf";
+          pdfBtn.textContent = "📄 Descargar este informe en PDF";
+          pdfBtn.onclick = () => downloadPDF("INFORME DE ANALISIS AML / CFT", content, toolNames);
+          div.appendChild(pdfBtn);
+          lastReport = { content, tools: toolNames };
+        }
+      } else {
+        div.textContent = content;
+      }
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage(textOverride = null) {
+      const text = (textOverride ?? promptInput.value).trim();
+      if (!text) return;
+      promptInput.value = "";
+      appendMessage("user", text);
+
+      const loadingEl = document.createElement("div");
+      loadingEl.className = "msg agent typing";
+      loadingEl.textContent = "🔍 El Agente AML está consultando la base de datos (solo lectura) y analizando con Gemini...";
+      chatEl.appendChild(loadingEl);
+      chatEl.scrollTop = chatEl.scrollHeight;
+
+      sendBtn.disabled = true;
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            session_id: sessionId,
+            model: modelSelect.value,
+          }),
+        });
+        const data = await res.json();
+        loadingEl.remove();
+        if (!res.ok) {
+          appendMessage("agent", `⚠️ **Error:** ${data.detail || "No se pudo completar la solicitud."}`);
+        } else {
+          appendMessage("agent", data.reply, data.tool_calls || [], !data.blocked);
+        }
+      } catch (err) {
+        loadingEl.remove();
+        appendMessage("agent", `⚠️ **Error de red:** ${err.message}`);
+      } finally {
+        sendBtn.disabled = false;
+        promptInput.focus();
+      }
+    }
+
+    sendBtn.addEventListener("click", () => sendMessage());
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => sendMessage(btn.dataset.prompt));
+    });
+
+    document.getElementById("exportAllPdfBtn").addEventListener("click", () => {
+      if (!lastReport) {
+        alert("Primero realiza una consulta al Agente AML para generar un informe exportable a PDF.");
+        return;
+      }
+      downloadPDF("INFORME DE CUMPLIMIENTO AML / CFT", lastReport.content, lastReport.tools);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", async () => {
+      await fetch("/api/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId }),
+      });
+      lastReport = null;
+      chatEl.innerHTML = "";
+      appendMessage("agent", "🔄 Sesión reiniciada. ¿Qué cliente o tipología AML deseas investigar?");
+    });
+
+    loadHealthAndDashboard();
+  </script>
+</body>
+</html>
